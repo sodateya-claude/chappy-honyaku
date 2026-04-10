@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>チャッピー翻訳機</title>
+<meta property="og:title" content="チャッピー翻訳機">
+<meta property="og:description" content="あなたのプロンプト、チャッピー派が書くとどうなる？">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: Georgia, 'Times New Roman', serif;
+  background: #ffffff; color: #111111;
+  min-height: 100dvh; display: flex; justify-content: center;
+}
+.container { width: 100%; max-width: 420px; padding: 40px 20px 60px; }
+h1 { font-size: 1.3rem; font-weight: normal; letter-spacing: 0.03em; margin-bottom: 12px; }
+.subcopy { font-size: 0.85rem; line-height: 1.7; margin-bottom: 32px; }
+
+.label { font-size: 0.72rem; letter-spacing: 0.1em; margin-bottom: 10px; }
+
+textarea {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  width: 100%;
+  min-height: 110px;
+  border: 1.5px solid #111;
+  border-radius: 0;
+  outline: none;
+  padding: 14px 16px;
+  background: #fff;
+  color: #111;
+  resize: vertical;
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  margin-bottom: 24px;
+}
+.preset-btn {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.78rem;
+  padding: 6px 12px;
+  background: #fff;
+  color: #111;
+  border: 1.5px solid #111;
+  border-radius: 0;
+  cursor: pointer;
+}
+.preset-btn:hover { background: #fff; }
+
+.direction-row {
+  display: flex;
+  gap: 0;
+  margin-bottom: 20px;
+}
+.dir-btn {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.85rem;
+  flex: 1;
+  padding: 12px 0;
+  background: #fff; color: #111;
+  border: 1.5px solid #111; border-right: none;
+  border-radius: 0; cursor: pointer;
+  text-align: center;
+}
+.dir-btn:last-child { border-right: 1.5px solid #111; }
+.dir-btn:hover { background: #fff; }
+.dir-btn.selected { background: #111; color: #fff; }
+
+.go-btn {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.95rem;
+  padding: 14px 32px;
+  background: #fff;
+  color: #111;
+  border: 1.5px solid #111;
+  border-radius: 0;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+.go-btn:hover { background: #fff; }
+.error-msg { font-size: 0.8rem; text-align: center; margin-top: 10px; min-height: 1.2em; }
+
+/* 結果 */
+.result-block {
+  border: 1.5px solid #111;
+  padding: 18px 18px;
+  margin-bottom: 16px;
+}
+.result-head {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #111;
+}
+.result-body {
+  font-size: 0.92rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+.arrow {
+  text-align: center;
+  font-size: 1.4rem;
+  margin: 4px 0 12px;
+}
+
+.score-section {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid #111;
+}
+.score-label { font-size: 0.72rem; letter-spacing: 0.1em; margin-bottom: 6px; }
+.score-number { font-size: 2.6rem; font-weight: normal; letter-spacing: -0.02em; margin-bottom: 4px; }
+.score-rank { font-size: 1.1rem; margin-bottom: 14px; }
+.score-desc { font-size: 0.82rem; line-height: 1.7; }
+
+.meter-bar { width: 100%; height: 4px; background: #eee; margin-bottom: 14px; }
+.meter-fill { height: 100%; background: #111; transition: width 0.8s ease; width: 0%; }
+
+.share-btn {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.95rem;
+  padding: 14px 32px;
+  background: #111; color: #fff;
+  border: 1.5px solid #111; border-radius: 0; cursor: pointer;
+  display: block; width: 100%;
+  text-decoration: none; text-align: center;
+  margin-top: 28px;
+}
+.share-btn:hover { background: #111; }
+.retry-btn {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.9rem;
+  padding: 12px 32px;
+  background: #fff; color: #111;
+  border: 1.5px solid #111; border-radius: 0; cursor: pointer;
+  display: block; width: 100%;
+  margin-top: 10px;
+}
+.retry-btn:hover { background: #fff; }
+.credit { font-size: 0.7rem; text-align: center; margin-top: 32px; opacity: 0.5; }
+.hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div id="inputScreen">
+    <h1>チャッピー翻訳機</h1>
+    <p class="subcopy">
+      あなたの普段のプロンプト、<br>
+      チャッピー派が書くとどうなる？
+    </p>
+
+    <div class="label">DIRECTION</div>
+    <div class="direction-row" id="dirRow">
+      <button class="dir-btn selected" data-dir="toChappy">プロ → チャッピー化</button>
+      <button class="dir-btn" data-dir="toPro">チャッピー → プロ化</button>
+    </div>
+
+    <div class="label">YOUR PROMPT</div>
+    <textarea id="promptInput" placeholder="例: 以下のコードをリファクタリングしてください。パフォーマンスを改善し、可読性を高めてください。"></textarea>
+
+    <div class="preset-row" id="presetRow"></div>
+
+    <button class="go-btn" onclick="translate()">翻訳する</button>
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <div id="resultScreen" class="hidden">
+    <div class="result-block">
+      <div class="result-head" id="beforeHead">ORIGINAL</div>
+      <div class="result-body" id="beforeBody"></div>
+    </div>
+
+    <div class="arrow">↓</div>
+
+    <div class="result-block">
+      <div class="result-head" id="afterHead">CHAPPY VERSION</div>
+      <div class="result-body" id="afterBody"></div>
+    </div>
+
+    <div class="score-section">
+      <div class="score-label">あなたのチャッピー度（元の文章から判定）</div>
+      <div class="score-number" id="scoreNum"></div>
+      <div class="score-rank" id="scoreRank"></div>
+      <div class="meter-bar"><div class="meter-fill" id="meterFill"></div></div>
+      <div class="score-desc" id="scoreDesc"></div>
+    </div>
+
+    <a class="share-btn" id="shareBtn" target="_blank" rel="noopener">X でシェア</a>
+    <button class="retry-btn" onclick="location.reload()">もう一度翻訳する</button>
+    <div class="credit">@claude_sodateya</div>
+  </div>
+
+</div>
+
+<script>
+// プリセット例
+var presets = {
+  toChappy: [
+    { label: 'コード系', text: '以下のコードをリファクタリングしてください。パフォーマンスを改善し、可読性を高めてください。' },
+    { label: 'メール', text: '取引先への謝罪メールを作成してください。納期遅延についての内容で、丁寧かつ簡潔にお願いします。' },
+    { label: '文章校正', text: '次の文章を校正してください。誤字脱字の修正と、より自然な日本語への書き換えをお願いします。' },
+    { label: '要約', text: '以下の記事を500文字程度で要約してください。主要なポイントを3つに絞ってまとめてください。' }
+  ],
+  toPro: [
+    { label: '甘え系', text: 'ちゃっぴ〜🥹 このコード、もうちょっとキレイにしてほしいなって🙏✨お願いできる？' },
+    { label: 'タメ口', text: 'ねえチャッピー、この文章ちょっと変じゃない？いい感じに直して〜😊' },
+    { label: '雑談風', text: 'チャッピー今日もおつかれ〜！ちょっとお願いがあるんだけど、この資料まとめてくれたら嬉しいな🥺💕' },
+    { label: '絵文字多め', text: 'ちゃっぴーちゃん✨ 私の彼氏からのLINE見てほしい🥹 これってどういう意味だと思う？😭' }
+  ]
+};
+
+var direction = 'toChappy';
+
+// 方向切替
+document.querySelectorAll('.dir-btn').forEach(function(btn) {
+  btn.onclick = function() {
+    direction = btn.getAttribute('data-dir');
+    document.querySelectorAll('.dir-btn').forEach(function(b) { b.classList.remove('selected'); });
+    btn.classList.add('selected');
+    renderPresets();
+  };
+});
+
+function renderPresets() {
+  var el = document.getElementById('presetRow');
+  el.innerHTML = '';
+  presets[direction].forEach(function(p) {
+    var btn = document.createElement('button');
+    btn.className = 'preset-btn';
+    btn.textContent = p.label;
+    btn.onclick = function() {
+      document.getElementById('promptInput').value = p.text;
+    };
+    el.appendChild(btn);
+  });
+}
+renderPresets();
+
+// チャッピー度スコア計算
+function calcChappyScore(text) {
+  var score = 0;
+
+  // 絵文字カウント（強い指標）
+  var emojiRegex = /[\u{1F300}-\u{1F9FF}\u{2600}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}]/gu;
+  var emojis = text.match(emojiRegex) || [];
+  score += Math.min(emojis.length * 12, 40);
+
+  // チャッピー/ジピ子系の愛称
+  if (/チャッピー|ちゃっぴー|ジピ子|ジピちゃん|GPT様|gpt様/i.test(text)) score += 25;
+
+  // 甘え語尾
+  if (/ほしいなって|してほしい|してくれない|してくれる？|くれたら|もらえる？/.test(text)) score += 15;
+  if (/〜/.test(text)) score += 5;
+  if (/なぁ|ねぇ|だよね|だよ〜|だよ/.test(text)) score += 10;
+
+  // 感嘆符・疑問符の連発
+  var exclaims = (text.match(/[！!？?]/g) || []).length;
+  score += Math.min(exclaims * 3, 10);
+
+  // カジュアル呼びかけ
+  if (/ねえ|ねぇ|ちょっと|まじで|マジで|やば/.test(text)) score += 8;
+
+  // おつかれ・ありがとう系
+  if (/おつかれ|ありがとう|助けて|お願い/.test(text)) score += 5;
+
+  // 減点: 丁寧な命令形
+  if (/してください\b|お願いいたします|いたします/.test(text)) score -= 15;
+  if (/以下の|次の|下記の/.test(text)) score -= 10;
+  if (/出力形式|条件|制約|手順/.test(text)) score -= 15;
+
+  if (score < 0) score = 0;
+  if (score > 100) score = 100;
+  return Math.round(score);
+}
+
+// プロ → チャッピー変換
+function toChappy(text) {
+  var t = text;
+
+  // 丁寧な命令形をゆるく
+  t = t.replace(/してください[。．]?/g, 'してほしいなって🥹');
+  t = t.replace(/お願いします[。．]?/g, 'お願いしてもいい？🙏');
+  t = t.replace(/お願いいたします[。．]?/g, 'お願いしてもいい？🙏');
+  t = t.replace(/(いたし|いたします)/g, 'しちゃう');
+  t = t.replace(/致します/g, 'しちゃう');
+
+  // 「以下の」「次の」「下記の」を「この」に
+  t = t.replace(/以下の/g, 'この');
+  t = t.replace(/下記の/g, 'この');
+  t = t.replace(/次の/g, 'この');
+
+  // 「作成してください」「修正してください」等を包括的に
+  t = t.replace(/作成/g, '作る');
+  t = t.replace(/修正/g, '直す');
+  t = t.replace(/改善/g, '良くする');
+  t = t.replace(/確認/g, 'チェック');
+  t = t.replace(/確認をお願い/g, 'チェックしてほしい');
+
+  // 冒頭に呼びかけ追加（まだ付いてなければ）
+  if (!/チャッピー|ちゃっぴー/.test(t)) {
+    var openings = ['ねえチャッピー、', 'ちゃっぴー！', 'ちゃっぴ〜🥹 '];
+    t = openings[Math.floor(Math.random() * openings.length)] + t;
+  }
+
+  // 末尾に絵文字を散らす
+  var endEmojis = ['🥹', '🙏✨', '😊', '🥺💕', '🙇‍♀️'];
+  if (!/[\u{1F300}-\u{1F9FF}]/u.test(t.slice(-5))) {
+    t = t + ' ' + endEmojis[Math.floor(Math.random() * endEmojis.length)];
+  }
+
+  // 改行の整理（チャッピー派は改行少なめ）
+  t = t.replace(/\n+/g, '\n');
+
+  return t;
+}
+
+// チャッピー → プロ変換
+function toPro(text) {
+  var t = text;
+
+  // 絵文字を全削除
+  t = t.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}]/gu, '');
+
+  // 愛称を削除
+  t = t.replace(/ちゃっぴー(ちゃん|君)?[〜ー、,。]?\s*/g, '');
+  t = t.replace(/チャッピー(ちゃん|君)?[〜ー、,。]?\s*/g, '');
+  t = t.replace(/ジピ子[〜ー、,。]?\s*/g, '');
+
+  // カジュアル→フォーマル
+  t = t.replace(/ねえ[、,]?/g, '');
+  t = t.replace(/ねぇ[、,]?/g, '');
+  t = t.replace(/ちょっと(お願いがあるんだけど|お願い)/g, '以下の依頼があります');
+  t = t.replace(/お願いがあるんだけど/g, '依頼があります');
+  t = t.replace(/ちょっと/g, '');
+  t = t.replace(/なんだけど[、,]?/g, '。');
+
+  // 甘え語尾をフォーマルに
+  t = t.replace(/してほしいなって[。．]?/g, 'してください。');
+  t = t.replace(/してほしい[な]?[。．]?/g, 'してください。');
+  t = t.replace(/してくれない\?/g, 'してください。');
+  t = t.replace(/してくれる\?/g, 'してください。');
+  t = t.replace(/くれたら嬉しい[なぁ]?[。．]?/g, 'してください。');
+  t = t.replace(/くれる\?/g, 'してください。');
+  t = t.replace(/できる\?/g, 'お願いします。');
+
+  // 「いい感じに」「キレイに」等をフォーマルに
+  t = t.replace(/いい感じに/g, '適切に');
+  t = t.replace(/ちょっとキレイに/g, '可読性を高めるように');
+  t = t.replace(/キレイに/g, '整理して');
+
+  // やば/まじで等
+  t = t.replace(/やば[いく]?/g, '');
+  t = t.replace(/まじで|マジで/g, '');
+
+  // 連続する〜を削除
+  t = t.replace(/〜+/g, '');
+  t = t.replace(/ー{2,}/g, '');
+
+  // 連続する！？を1つに
+  t = t.replace(/[！!]+/g, '。');
+  t = t.replace(/[？?]+/g, '？');
+
+  // 余計なスペース削除
+  t = t.replace(/\s+/g, ' ').trim();
+  t = t.replace(/^\s*[、,。．]+/g, '');
+  t = t.replace(/\s*([。．])/g, '$1');
+
+  // 冒頭に定型文
+  if (!/以下|次の|下記/.test(t.slice(0, 20))) {
+    t = '以下の指示に従ってください。\n\n' + t;
+  }
+
+  return t;
+}
+
+// ランク判定
+var ranks = [
+  { max: 10,  name: '完全プロ',          desc: '敬語・構造化・明確な指示。チャッピー呼び民から一番嫌われるタイプ。' },
+  { max: 25,  name: 'プロ寄り',          desc: 'きちんとした依頼文。仕事で使ってるタイプ。' },
+  { max: 45,  name: '一般',              desc: '普通のお願いの仕方。特にマウントもされない安全ゾーン。' },
+  { max: 65,  name: 'ライトチャッピー',  desc: '少し親しみがある。チャッピー予備軍。' },
+  { max: 85,  name: 'ガチチャッピー',    desc: 'しっかり甘えてます。元ポストの人に怒られるレベル。' },
+  { max: Infinity, name: '完全チャッピー', desc: '絵文字・愛称・甘え全部入り。もう引き返せません。' }
+];
+
+function translate() {
+  var errorEl = document.getElementById('errorMsg');
+  errorEl.textContent = '';
+
+  var text = document.getElementById('promptInput').value.trim();
+  if (text === '') {
+    errorEl.textContent = 'プロンプトを入力してください';
+    return;
+  }
+  if (text.length > 500) {
+    errorEl.textContent = '500文字以内で入力してください';
+    return;
+  }
+
+  var converted;
+  var beforeHead, afterHead;
+  if (direction === 'toChappy') {
+    converted = toChappy(text);
+    beforeHead = 'ORIGINAL（あなた）';
+    afterHead = 'CHAPPY VERSION';
+  } else {
+    converted = toPro(text);
+    beforeHead = 'ORIGINAL（あなた）';
+    afterHead = 'PRO VERSION';
+  }
+
+  var score = calcChappyScore(text);
+  var rank = ranks[ranks.length - 1];
+  for (var i = 0; i < ranks.length; i++) {
+    if (score <= ranks[i].max) { rank = ranks[i]; break; }
+  }
+
+  // 表示
+  document.getElementById('inputScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+  document.getElementById('beforeHead').textContent = beforeHead;
+  document.getElementById('afterHead').textContent = afterHead;
+  document.getElementById('beforeBody').textContent = text;
+  document.getElementById('afterBody').textContent = converted;
+  document.getElementById('scoreNum').textContent = score + '%';
+  document.getElementById('scoreRank').textContent = rank.name;
+  document.getElementById('scoreDesc').textContent = rank.desc;
+
+  setTimeout(function() {
+    document.getElementById('meterFill').style.width = score + '%';
+  }, 100);
+
+  // シェアテキスト
+  var truncOrig = text.length > 40 ? text.substring(0, 40) + '…' : text;
+  var truncConv = converted.length > 50 ? converted.substring(0, 50) + '…' : converted;
+
+  var shareText = '私のチャッピー度：' + score + '%（' + rank.name + '）\n\n'
+    + '元：' + truncOrig + '\n↓\n'
+    + '変換：' + truncConv + '\n\n'
+    + 'あなたも普段のプロンプト翻訳してみて↓\n'
+    + 'https://sodateya-claude.github.io/chappy-honyaku/\n'
+    + '@claude_sodateya';
+
+  document.getElementById('shareBtn').href =
+    'https://x.com/intent/tweet?text=' + encodeURIComponent(shareText);
+}
+</script>
+</body>
+</html>
